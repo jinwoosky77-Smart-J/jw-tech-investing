@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔒 나만의 로그인 링크 대시보드 (자동저장)</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f5f6fa;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 25px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #34495e; }
+        input {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        button.add-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button.add-btn:hover { background-color: #2980b9; }
+        .list-section { margin-top: 30px; border-top: 2px solid #eee; padding-top: 20px; }
+        h3 { color: #2c3e50; }
+        .link-list { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 15px; }
+        .link-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+        }
+        .link-anchor {
+            color: #333;
+            text-decoration: none;
+            font-weight: bold;
+            flex-grow: 1;
+        }
+        .link-anchor:hover { color: #3498db; text-decoration: underline; }
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .delete-btn:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🔒 나만의 로그인 링크 대시보드</h2>
+    <p style="text-align:center; color:#7f8c8d; font-size:13px; margin-top:-15px;">주소를 입력해 두면 브라우저를 닫아도 영구 보존됩니다.</p>
+    
+    <div class="input-group">
+        <label>플랫폼 이름</label>
+        <input type="text" id="platformName" placeholder="예: 네이버, 회사 인트라넷">
+    </div>
+    <div class="input-group">
+        <label>로그인 페이지 주소(URL)</label>
+        <input type="text" id="platformUrl" placeholder="https://...">
+    </div>
+    <button class="add-btn" onclick="addLink()">나만의 로그인 링크 생성하기</button>
+
+    <div class="list-section">
+        <h3>🎯 저장된 나의 바로가기 리스트</h3>
+        <div id="linkList" class="link-list"></div>
+    </div>
+</div>
+
+<script>
+    // 1. 페이지 로드 시 로컬스토리지에서 기존 데이터 가져오기 (역직렬화)
+    let myLinks = JSON.parse(localStorage.getItem('myLinks')) || [];
+
+    // 2. 화면에 링크 리스트를 그려주는 함수 (데이터 중심 렌더링)
+    function renderLinks() {
+        const linkListContainer = document.getElementById('linkList');
+        linkListContainer.innerHTML = ''; // 기존 화면 비우기
+
+        myLinks.forEach((item, index) => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'link-item';
+
+            // 실제 링크 (클릭 시 새창으로 이동)
+            const anchor = document.createElement('a');
+            anchor.className = 'link-anchor';
+            anchor.href = item.url;
+            anchor.target = '_blank';
+            anchor.innerText = item.name;
+
+            // 삭제 버튼 (Splice 알고리즘 적용)
+            const delBtn = document.createElement('button');
+            delBtn.className = 'delete-btn';
+            delBtn.innerText = '삭제';
+            delBtn.onclick = function() { deleteLink(index); };
+
+            itemDiv.appendChild(anchor);
+            itemDiv.appendChild(delBtn);
+            linkListContainer.appendChild(itemDiv);
+        });
+    }
+
+    // 3. 새로운 링크 추가 및 저장 함수 (직렬화)
+    function addLink() {
+        const nameInput = document.getElementById('platformName');
+        const urlInput = document.getElementById('platformUrl');
+
+        if(!nameInput.value || !urlInput.value) {
+            alert('이름과 주소를 모두 입력해주세요!');
+            return;
+        }
+
+        // 주소창에 https:// 가 없으면 자동으로 붙여주는 센스
+        let url = urlInput.value;
+        if(!url.startsWith('http://') && !url.startsWith('https://')) {
+            url = 'https://' + url;
+        }
+
+        // 배열 데이터에 추가
+        myLinks.push({ name: nameInput.value, url: url });
+
+        // 로컬스토리지에 문자열로 변환하여 영구 저장
+        localStorage.setItem('myLinks', JSON.stringify(myLinks));
+
+        // 입력창 비우기 및 화면 갱신
+        nameInput.value = '';
+        urlInput.value = '';
+        renderLinks();
+    }
+
+    // 4. 개별 데이터 삭제 함수
+    function deleteLink(index) {
+        if(confirm('이 바로가기 링크를 삭제하시겠습니까?')) {
+            myLinks.splice(index, 1); // 배열에서 해당 순서 데이터 도려내기
+            localStorage.setItem('myLinks', JSON.stringify(myLinks)); // 로컬스토리지 덮어쓰기
+            renderLinks(); // 화면 갱신
+        }
+    }
+
+    // 처음 사이트 켰을 때 저장된 데이터가 있다면 화면에 바로 띄우기
+    renderLinks();
+</script>
+
+</body>
+</html>
